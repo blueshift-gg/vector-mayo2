@@ -21,7 +21,7 @@ use pinocchio::{cpi::set_return_data, error::ProgramError, AccountView, Address,
 use solana_mayo2::{
     Mayo2PreparedPubkey, Mayo2Pubkey, Mayo2Signature, MAYO2_PREPARED_PUBKEY_LEN, MAYO2_PUBKEY_LEN,
 };
-use solana_vector_verifier::{created_with, signed, Entry, EXPAND_LEN, IDENTITY};
+use solana_vector_verifier::{key_and_added, signed, Entry, EXPAND_LEN, IDENTITY};
 
 pinocchio::program_entrypoint!(process_instruction);
 // Nothing allocates: every buffer is on the stack. An allocation panics.
@@ -44,28 +44,20 @@ const _: () = assert!((IDENTITY + PUBLIC_KEY_LEN).is_multiple_of(8));
 struct Piece([u8; EXPAND_LEN]);
 
 pub fn process_instruction(
-    program_id: &Address,
+    _program_id: &Address,
     accounts: &mut [AccountView],
     instruction_data: &[u8],
 ) -> ProgramResult {
     match accounts {
-        [vector] => expand(program_id, vector),
+        [vector] => expand(vector),
         _ => solana_vector_verifier::verify(accounts, instruction_data, verify),
     }
 }
 
 /// `Expand`: return what follows the identity `vector` holds so far.
-fn expand(program_id: &Address, vector: &AccountView) -> ProgramResult {
+fn expand(vector: &AccountView) -> ProgramResult {
     let account = vector.try_borrow()?;
-    let (public_key, prepared) = account
-        .get(IDENTITY..)
-        .and_then(|identity| identity.split_at_checked(PUBLIC_KEY_LEN))
-        .ok_or(ProgramError::InvalidAccountData)?;
-    // Created with exactly the public key, so all that follows it is what
-    // this returned: see `solana_vector_verifier::created_with`.
-    if !created_with(&account, program_id, public_key) {
-        return Err(ProgramError::InvalidAccountData);
-    }
+    let (public_key, prepared) = key_and_added(&account).ok_or(ProgramError::InvalidAccountData)?;
     let public_key =
         Mayo2Pubkey::try_from_slice(public_key).map_err(|_| ProgramError::InvalidAccountData)?;
 

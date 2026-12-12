@@ -10,7 +10,7 @@ use mollusk_svm::{
     program::{create_program_account_loader_v3, keyed_account_for_system_program},
     result::{
         types::{TransactionProgramResult, TransactionResult},
-        ProgramResult,
+        Check, ProgramResult,
     },
     Mollusk,
 };
@@ -20,7 +20,7 @@ use solana_instruction::{AccountMeta, Instruction};
 use solana_mayo2::{Mayo2Pubkey, MAYO2_PREPARED_PUBKEY_LEN};
 use solana_program_error::ProgramError;
 use solana_vector_mayo2_sdk::{signer, ID as MAYO2, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
-use solana_vector_sdk::{find_vector_pda, signed, Prepared, VectorAccount};
+use solana_vector_sdk::{execute, find_vector_pda, signed, Options, Prepared, VectorAccount};
 use solana_vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, stored, unsigned, Key,
     NONCE,
@@ -43,7 +43,11 @@ fn keypair(seed: u8) -> (PublicKey, mayo2::SecretKey) {
 }
 
 fn sign(message: &[u8; 32], sk: &mayo2::SecretKey) -> Signature {
-    *mayo2::sign_with_randomness(sk, &signed(message), &[9; mayo2::R_BYTES]).as_bytes()
+    sign_bytes(&signed(message), sk)
+}
+
+fn sign_bytes(bytes: &[u8], sk: &mayo2::SecretKey) -> Signature {
+    *mayo2::sign_with_randomness(sk, bytes, &[9; mayo2::R_BYTES]).as_bytes()
 }
 
 // What every verifier has to support.
@@ -52,9 +56,7 @@ fn with_key(run: impl FnOnce(Key)) {
     let (pk, sk) = keypair(1);
     run(Key {
         name: "mayo2",
-        signer: signer(&pk, |bytes| {
-            Ok(*mayo2::sign_with_randomness(&sk, bytes, &[9; mayo2::R_BYTES]).as_bytes())
-        }),
+        signer: signer(&pk, |bytes| Ok(sign_bytes(bytes, &sk))),
         mollusk,
     });
 }
@@ -299,6 +301,61 @@ fn an_account_created_with_more_than_the_public_key_never_completes() {
             ProgramResult::Failure(ProgramError::InvalidAccountData)
         );
     }
+}
+
+/// An account migrates to another MAYO-2 key: the old key signs the first
+/// call, and the same calls as a registration's complete it. Its address
+/// stays, and the new key acts.
+#[test]
+fn an_account_migrates_to_another_key() {
+    let (old_pk, old_sk) = keypair(1);
+    let mut old = signer(&old_pk, |bytes| Ok(sign_bytes(bytes, &old_sk)));
+    let vector = old.address();
+
+    // The registration of key 7, at the address of key 1.
+    let mut registration = Registration::new();
+    let payer = registration.accounts[PAYER].0;
+    let new = signer(&registration.pk, |_| Err("no key".into())).with_address(vector);
+    let stored = stored(mollusk(), &old);
+    let rent = &registration.mollusk.sysvars.rent;
+    let lamports = rent.minimum_balance(account_len(&stored));
+    let account = build_vector_account(NONCE, &MAYO2, &old_pk, lamports, &stored);
+    registration.accounts[VECTOR] = (vector, account);
+    registration.mollusk.warp_to_slot(5);
+
+    let calls = new.migrate(&payer);
+    let first = execute(
+        &mut [old.at(NONCE)],
+        &payer,
+        &calls[..1],
+        &Options::default(),
+    )
+    .unwrap();
+    let result = process_transaction(
+        &registration.mollusk,
+        &first.instructions,
+        &registration.accounts,
+        &[Check::success()],
+    );
+    registration.accounts = result.resulting_accounts;
+    for call in &calls[1..] {
+        assert_eq!(registration.vector().data[..32], [0; 32]);
+        assert_eq!(registration.send(call).0, ProgramResult::Success);
+    }
+    registration.assert_holds_its_key();
+
+    let nonce = registration.vector().data[..32].try_into().unwrap();
+    let mut new = signer(&registration.pk, |bytes| {
+        Ok(sign_bytes(bytes, &registration.sk))
+    })
+    .with_address(vector);
+    let advance = execute(&mut [new.at(nonce)], &payer, &[], &Options::default()).unwrap();
+    process_transaction(
+        &registration.mollusk,
+        &advance.instructions,
+        &registration.accounts,
+        &[Check::success()],
+    );
 }
 
 // What `Verify` refuses.
