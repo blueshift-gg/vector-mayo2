@@ -1,9 +1,7 @@
-//! The MAYO-2 (NIST round 3) verifier for Vector accounts: its address and
-//! its lengths.
+//! The SDK of the MAYO-2 (NIST round 3) verifier for Vector accounts.
 //!
 //! An account is created with the public key, and the verifier adds the key
-//! expanded: [`IDENTITY_LEN`] bytes in all, the length that
-//! `create_initialize_instructions` takes. A signature is over
+//! expanded: [`IDENTITY_LEN`] bytes in all. A signature is over
 //! `"vector:" || message`.
 #![cfg_attr(not(feature = "client"), no_std)]
 

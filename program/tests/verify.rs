@@ -25,7 +25,7 @@ use solana_vector_sdk::{
     signed, AdvanceSigner, VectorAccount,
 };
 use solana_vector_testing::{
-    account_len, build_vector_account, load_vector, process_transaction, refs, stored, Key, NONCE,
+    account_len, build_vector_account, load_vector, process_transaction, stored, Key, NONCE,
 };
 
 type PublicKey = [u8; PUBLIC_KEY_LEN];
@@ -149,11 +149,7 @@ impl Registration {
         let signature = sign(&message, &self.sk);
         process_transaction(
             &self.mollusk,
-            &refs(&create_advance_instructions(
-                &message,
-                &[(signer, &signature)],
-                None,
-            )),
+            &create_advance_instructions(&message, &[(signer, &signature)], None),
             &self.accounts[VECTOR..=VECTOR],
             &[],
         )
@@ -339,11 +335,7 @@ impl World {
         };
         process_transaction(
             &self.mollusk,
-            &refs(&create_advance_instructions(
-                message,
-                &[(signer, signature)],
-                None,
-            )),
+            &create_advance_instructions(message, &[(signer, signature)], None),
             &self.accounts,
             &[],
         )
