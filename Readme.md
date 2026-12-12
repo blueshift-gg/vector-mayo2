@@ -3,11 +3,11 @@
 A [Vector](https://github.com/blueshift-gg/vector) account controlled by a [MAYO-2](https://pqmayo.org) key: a post-quantum signature of 239 bytes, a candidate in round 3 of NIST's additional signatures and not a standard yet. Verified onchain by [`solana-mayo2`](https://github.com/blueshift-gg/solana-mayo2).
 
 > [!WARNING]
-> Unaudited, and not deployed. The program ID is a placeholder.
+> Unaudited, and not deployed.
 
 | | |
 |---|---|
-| Program ID | `AFfnHqi4QiMkAYgT1dzDNVmETcdyKAZtZFzujjq4K7hx` |
+| Program ID | `mayo2bhketWEHZRAEsRv6WuVfdqWMkkKxJNBbxLnvw1` |
 | Identity | the 2,928-byte public key, then 119,712 bytes prepared from it |
 | Signature | 239 bytes |
 | The key signs | `"vector:" \|\| message` |
