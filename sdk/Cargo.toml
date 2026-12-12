@@ -1,0 +1,13 @@
+[package]
+name = "solana-vector-mayo2-sdk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Client constants of the MAYO-2 verifier for Vector accounts"
+
+[dependencies]
+solana-address = { workspace = true, features = ["decode"] }
+
+[lints]
+workspace = true
