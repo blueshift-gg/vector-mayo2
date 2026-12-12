@@ -11,7 +11,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a [MAYO
 | Identity | the 2,928-byte public key, then 119,712 bytes prepared from it |
 | Signature | 239 bytes |
 | The key signs | `"vector:" \|\| message` |
-| Compute units | 429K, with the `Advance`; about 7.1M once, to register |
+| Compute units | 429K, with the `Advance`; about 6.9M once, to register |
 | Account | 122,752 bytes, 0.855 SOL of rent |
 
 ## Use it
@@ -60,6 +60,8 @@ Verifying against the public key expands it first, at about 5.5 million compute 
 
 Nobody can store a wrong one. Every byte after the public key is this program's answer, computed onchain from the public key in the account. Anyone can send the `Initialize`s, and the account acts for no one until the last.
 
+It refuses a next key: a MAYO-2 account keeps its key.
+
 ## This repository
 
 ```text
@@ -69,7 +71,7 @@ idl.json    the IDL, read from the SDK by Codama
 ```
 
 ```sh
-cargo build-sbf --arch v0 --manifest-path program/Cargo.toml
+cargo build-sbf --arch v3 --manifest-path program/Cargo.toml
 cargo test --workspace
 ```
 

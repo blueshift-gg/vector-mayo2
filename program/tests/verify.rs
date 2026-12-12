@@ -62,6 +62,11 @@ fn with_key(run: impl FnOnce(Key)) {
 }
 
 #[test]
+fn initialize() {
+    with_key(|key| key.initialize());
+}
+
+#[test]
 fn advance_empty() {
     with_key(|key| key.advance_empty());
 }
@@ -79,6 +84,11 @@ fn close_via_advance() {
 #[test]
 fn withdraw_via_advance() {
     with_key(|key| key.withdraw_via_advance());
+}
+
+#[test]
+fn refusals() {
+    with_key(|key| key.refusals());
 }
 
 // Registration.
