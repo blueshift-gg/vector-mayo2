@@ -19,7 +19,7 @@ use solana_address::Address;
 use solana_instruction::{AccountMeta, Instruction};
 use solana_mayo2::{Mayo2Pubkey, MAYO2_PREPARED_PUBKEY_LEN};
 use solana_program_error::ProgramError;
-use solana_vector_mayo2_sdk::{ID as MAYO2, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
+use solana_vector_mayo2_sdk::{signer, ID as MAYO2, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
 use solana_vector_sdk::{
     advance_message, create_advance_instructions, create_initialize_instructions, find_vector_pda,
     signed, AdvanceSigner, VectorAccount,
@@ -54,10 +54,9 @@ fn with_key(run: impl FnOnce(Key)) {
     let (pk, sk) = keypair(1);
     run(Key {
         name: "mayo2",
-        verifier: &MAYO2,
-        identity: &pk,
-        identity_len: IDENTITY_LEN,
-        sign: &|message| sign(message, &sk).to_vec(),
+        signer: signer(&pk, |bytes| {
+            Ok(*mayo2::sign_with_randomness(&sk, bytes, &[9; mayo2::R_BYTES]).as_bytes())
+        }),
         mollusk,
     });
 }

@@ -1,5 +1,10 @@
 # MAYO-2 for Vector
 
+[![mainnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-mayo2/badges/mainnet.json)](https://github.com/blueshift-gg/vector-mayo2/actions/workflows/badges.yml)
+[![devnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-mayo2/badges/devnet.json)](https://github.com/blueshift-gg/vector-mayo2/actions/workflows/badges.yml)
+[![audit](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-mayo2/badges/audit.json)](https://github.com/blueshift-gg/vector-mayo2/actions/workflows/badges.yml)
+[![formal verification](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-mayo2/badges/formal-verification.json)](https://github.com/blueshift-gg/vector-mayo2/actions/workflows/badges.yml)
+
 A [Vector](https://github.com/blueshift-gg/vector) account controlled by a [MAYO-2](https://pqmayo.org) key: a post-quantum signature of 239 bytes, a candidate in round 3 of NIST's additional signatures and not a standard yet. Verified onchain by [`solana-mayo2`](https://github.com/blueshift-gg/solana-mayo2).
 
 > [!WARNING]
@@ -16,29 +21,42 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a [MAYO
 
 ## Use it
 
-Registering takes 13 `Initialize`s, over 6 transactions. The first is 3,220 bytes, so it needs the V1 format:
-
 ```rust
-use solana_vector_mayo2_sdk::{ID as MAYO2, IDENTITY_LEN};
+use solana_vector_sdk::{execute, Options};
 
-let register = create_initialize_instructions(&payer, &MAYO2, &public_key, IDENTITY_LEN);
+let mut signer = solana_vector_mayo2_sdk::signer(&public_key, |bytes| {
+    Ok(*mayo2::sign_with_randomness(&key, bytes, &randomness).as_bytes())
+});
+let executed = execute(
+    &mut [signer.at(nonce)],
+    &fee_payer,
+    &instructions,
+    &Options { valid_until: Some(slot + 150), ..Options::default() },
+)?;
 ```
 
-Then sign as for any verifier:
+In TypeScript there is no package for MAYO-2 yet. A signer is an object, so bring any implementation:
 
-```rust
-let advance = sign_advance_instructions(
-    AdvanceSigner::new(&MAYO2, &public_key),
-    &nonce,
-    |message| *mayo2::sign_with_randomness(&key, &signed(message), &randomness).as_bytes(),
-    &[],
-    &[passthrough],
-    None,
-    None,
-);
+```ts
+import { execute, signed, type VectorSigner } from "@blueshift-gg/vector";
+
+const signer: VectorSigner = {
+  verifier: new PublicKey("mayo2bhketWEHZRAEsRv6WuVfdqWMkkKxJNBbxLnvw1"),
+  identity: publicKey,
+  identityLength: 122_640,
+  sign: (message) => mayo2.sign(signed(message), secretKey),
+};
+const { instructions } = await execute({
+  signers: [{ signer, nonce }],
+  feePayer,
+  instructions: actions,
+  validUntil: slot + 150,
+});
 ```
 
-`passthrough` is what the account does. Creating an account, and everything else that is the same for every verifier, is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it). There is no TypeScript signer yet.
+`initialize` is 13 instructions here, over 6 transactions. The first is 3,220 bytes, so it needs the V1 format.
+
+`initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
 
 ## The prepared key
 
@@ -50,12 +68,16 @@ Nobody can store a wrong one. Every byte after the public key is this program's 
 
 ```text
 program/    the verifier: `verify` and `expand` on solana-vector-verifier
-sdk/        solana-vector-mayo2-sdk: its address and lengths, which the program uses too
+sdk/        solana-vector-mayo2-sdk: its address, lengths and signer. The program takes its ID from here
+idl.json    the IDL, read from the SDK by Codama
 ```
 
 ```sh
 cargo build-sbf --arch v0 --manifest-path program/Cargo.toml
 cargo test --workspace
+
+# The exact bytes that are deployed, in Docker.
+solana-verify build --library-name vector_mayo2
 ```
 
 The tests run this program with Vector's, through Vector's [test harness](https://github.com/blueshift-gg/vector/tree/master/crates/testing).
