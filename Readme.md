@@ -30,17 +30,18 @@ let executed = execute(
 )?;
 ```
 
-In TypeScript there is no package for MAYO-2 yet. A signer is an object, so bring any implementation:
+In TypeScript there is no package for MAYO-2 yet. `vectorSigner` takes any implementation:
 
 ```ts
-import { execute, signed, type VectorSigner } from "@blueshift-gg/vector";
+import { PublicKey } from "@solana/web3.js";
+import { execute, signed, vectorSigner } from "@blueshift-gg/vector";
 
-const signer: VectorSigner = {
+const signer = vectorSigner({
   verifier: new PublicKey("mayo2bhketWEHZRAEsRv6WuVfdqWMkkKxJNBbxLnvw1"),
   identity: publicKey,
   identityLength: 122_640,
   sign: (message) => mayo2.sign(signed(message), secretKey),
-};
+});
 const { instructions } = await execute({
   signers: [{ signer, nonce }],
   feePayer,
@@ -57,7 +58,7 @@ const { instructions } = await execute({
 
 Verifying against the public key expands it first, at about 5.5 million compute units: more than a transaction gets. So it is done once. As Vector creates the account, this program returns the expanded key 1,024 bytes at a time, and Vector stores it after the public key. `Verify` reads it there.
 
-Nobody can store a wrong one. Every byte after the public key is this program's answer, computed onchain from the key the account's address commits to. Anyone can send the `Initialize`s, and the account acts for no one until the last.
+Nobody can store a wrong one. Every byte after the public key is this program's answer, computed onchain from the public key in the account. Anyone can send the `Initialize`s, and the account acts for no one until the last.
 
 ## This repository
 
