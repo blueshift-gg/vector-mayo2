@@ -16,7 +16,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a [MAYO
 | Identity | the 2,928-byte public key, then 119,712 bytes prepared from it |
 | Signature | 239 bytes |
 | The key signs | `"vector:" \|\| message` |
-| Compute units | 431K, with the `Advance`; about 7.1M once, to register |
+| Compute units | 429K, with the `Advance`; about 7.1M once, to register |
 | Account | 122,752 bytes, 0.855 SOL of rent |
 
 ## Use it
