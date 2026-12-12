@@ -1,9 +1,9 @@
 # MAYO-2 for Vector
 
-A [Vector](https://github.com/blueshift-gg/vector) account controlled by a [MAYO-2](https://pqmayo.org) key: a post-quantum signature of 239 bytes, from round 3 of NIST's additional signatures. Verified onchain by [`solana-mayo2`](https://github.com/blueshift-gg/solana-mayo2).
+A [Vector](https://github.com/blueshift-gg/vector) account controlled by a [MAYO-2](https://pqmayo.org) key: a post-quantum signature of 239 bytes, a candidate in round 3 of NIST's additional signatures and not a standard yet. Verified onchain by [`solana-mayo2`](https://github.com/blueshift-gg/solana-mayo2).
 
 > [!WARNING]
-> A proof of concept. Unaudited, not deployed, and not yet run on a validator. MAYO is a candidate, not a standard. The program ID is a placeholder.
+> Unaudited, and not deployed. The program ID is a placeholder.
 
 | | |
 |---|---|
@@ -11,12 +11,12 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a [MAYO
 | Identity | the 2,928-byte public key, then 119,712 bytes prepared from it |
 | Signature | 239 bytes |
 | The key signs | `"vector:" \|\| message` |
-| Compute units | 425K, with the `Advance`; about 7.1M once, to register |
+| Compute units | 431K, with the `Advance`; about 7.1M once, to register |
 | Account | 122,752 bytes, 0.855 SOL of rent |
 
 ## Use it
 
-Registering takes 13 `Initialize`s, over at least 6 transactions:
+Registering takes 13 `Initialize`s, over 6 transactions. The first is 3,220 bytes, so it needs the V1 format:
 
 ```rust
 use solana_vector_mayo2_sdk::{ID as MAYO2, IDENTITY_LEN};
