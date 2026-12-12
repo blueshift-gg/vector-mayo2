@@ -20,12 +20,10 @@ use solana_instruction::{AccountMeta, Instruction};
 use solana_mayo2::{Mayo2Pubkey, MAYO2_PREPARED_PUBKEY_LEN};
 use solana_program_error::ProgramError;
 use solana_vector_mayo2_sdk::{signer, ID as MAYO2, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
-use solana_vector_sdk::{
-    advance_message, create_advance_instructions, create_initialize_instructions, find_vector_pda,
-    signed, AdvanceSigner, VectorAccount,
-};
+use solana_vector_sdk::{find_vector_pda, signed, Prepared, VectorAccount};
 use solana_vector_testing::{
-    account_len, build_vector_account, load_vector, process_transaction, stored, Key, NONCE,
+    account_len, build_vector_account, load_vector, process_transaction, stored, unsigned, Key,
+    NONCE,
 };
 
 type PublicKey = [u8; PUBLIC_KEY_LEN];
@@ -110,7 +108,7 @@ impl Registration {
         let payer = Address::new_unique();
         let funded = Account::new(FUNDS, 0, &system_program);
         Self {
-            instructions: create_initialize_instructions(&payer, &MAYO2, &pk, IDENTITY_LEN),
+            instructions: signer(&pk, |_| Err("no key".into())).initialize(&payer),
             accounts: vec![
                 (payer, funded.clone()),
                 (Address::new_unique(), funded),
@@ -141,15 +139,19 @@ impl Registration {
         (result.program_result, result.compute_units_consumed)
     }
 
-    /// An advance of the account as it is, signed by its key.
+    /// An advance of the account as it is, signed by its key. While it is
+    /// unfinished its nonce is zero, at which the client signs nothing: one
+    /// signed at another is as good, as its `Verify` is what refuses.
     fn advance(&self) -> TransactionProgramResult {
-        let nonce = self.vector().data[..32].try_into().unwrap();
-        let signer = AdvanceSigner::new(&MAYO2, &self.pk);
-        let message = advance_message(&[(signer, nonce)], &[], &[], None, None);
-        let signature = sign(&message, &self.sk);
+        let mut nonce: [u8; 32] = self.vector().data[..32].try_into().unwrap();
+        if nonce == [0; 32] {
+            nonce = NONCE;
+        }
+        let prepared = unsigned(&MAYO2, &self.pk, &[], nonce, &[]);
+        let signature = sign(&prepared.message, &self.sk);
         process_transaction(
             &self.mollusk,
-            &create_advance_instructions(&message, &[(signer, &signature)], None),
+            &prepared.finish(&[signature]).unwrap(),
             &self.accounts[VECTOR..=VECTOR],
             &[],
         )
@@ -308,42 +310,36 @@ struct World {
     sk: mayo2::SecretKey,
     accounts: [(Address, Account); 1],
     message: [u8; 32],
+    prepared: Prepared,
 }
 
 impl World {
     fn new() -> Self {
-        let stored = stored(mollusk(), &MAYO2, &keypair(1).0, IDENTITY_LEN);
+        let stored = stored(mollusk(), &signer(&keypair(1).0, |_| Err("no key".into())));
         let mut mollusk = mollusk();
         mollusk.compute_budget.compute_unit_limit = 1_400_000;
         let (pk, sk) = keypair(1);
         let rent = mollusk.sysvars.rent.minimum_balance(account_len(&stored));
         let account = build_vector_account(NONCE, &MAYO2, &pk, rent, &stored);
-        let signer = AdvanceSigner::new(&MAYO2, &pk);
+        let prepared = unsigned(&MAYO2, &pk, &[], NONCE, &[]);
         Self {
             mollusk,
             pk,
             sk,
             accounts: [(find_vector_pda(&MAYO2, &pk).0, account)],
-            message: advance_message(&[(signer, NONCE)], &[], &[], None, None),
+            message: prepared.message,
+            prepared,
         }
     }
 
-    fn run(&self, message: &[u8; 32], next_key: &[u8], signature: &[u8]) -> TransactionResult {
-        let signer = AdvanceSigner {
-            next_key,
-            ..AdvanceSigner::new(&MAYO2, &self.pk)
-        };
-        process_transaction(
-            &self.mollusk,
-            &create_advance_instructions(message, &[(signer, signature)], None),
-            &self.accounts,
-            &[],
-        )
+    fn run(&self, prepared: &Prepared, signature: &[u8]) -> TransactionResult {
+        let transaction = prepared.clone().finish(&[signature]).unwrap();
+        process_transaction(&self.mollusk, &transaction, &self.accounts, &[])
     }
 
     /// The `Verify` fails with `error`, and changes nothing.
     fn refuses(&self, signature: &[u8], error: ProgramError) {
-        let result = self.run(&self.message, &[], signature);
+        let result = self.run(&self.prepared, signature);
         assert_eq!(
             result.program_result,
             TransactionProgramResult::Failure(0, error)
@@ -404,12 +400,8 @@ fn a_signature_of_another_length_is_refused() {
 fn a_next_key_is_refused() {
     let world = World::new();
     let next_key = world.accounts[0].1.data[VectorAccount::HEADER_LEN..].to_vec();
-    let signer = AdvanceSigner {
-        next_key: &next_key,
-        ..AdvanceSigner::new(&MAYO2, &world.pk)
-    };
-    let message = advance_message(&[(signer, NONCE)], &[], &[], None, None);
-    let result = world.run(&message, &next_key, &sign(&message, &world.sk));
+    let prepared = unsigned(&MAYO2, &world.pk, &next_key, NONCE, &[]);
+    let result = world.run(&prepared, &sign(&prepared.message, &world.sk));
     assert_eq!(
         result.program_result,
         TransactionProgramResult::Failure(0, ProgramError::InvalidInstructionData)

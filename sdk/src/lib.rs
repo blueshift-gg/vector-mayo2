@@ -29,12 +29,10 @@ pub fn signer<'a>(
     public_key: &[u8; PUBLIC_KEY_LEN],
     mut sign: impl FnMut(&[u8]) -> Result<[u8; SIGNATURE_LEN], SignError> + 'a,
 ) -> VectorSigner<'a> {
-    VectorSigner {
-        identity_len: IDENTITY_LEN,
-        ..VectorSigner::new(ID, public_key, move |message| {
-            Ok(sign(&signed(message))?.to_vec())
-        })
-    }
+    VectorSigner::new(ID, public_key, move |message| {
+        Ok(sign(&signed(message))?.to_vec())
+    })
+    .with_identity_len(IDENTITY_LEN)
 }
 
 /// The instruction, as the IDL has it: `solana_vector_sdk::execute` builds it.
