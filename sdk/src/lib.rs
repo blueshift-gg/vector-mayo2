@@ -5,9 +5,9 @@
 //! `"vector:" || message`.
 #![cfg_attr(not(feature = "client"), no_std)]
 
-use solana_address::declare_id;
 #[cfg(feature = "client")]
-use solana_vector_sdk::{signed, SignError, VectorSigner};
+use blueshift_vector_sdk::{signed, SignError, VectorSigner};
+use solana_address::declare_id;
 
 #[cfg(feature = "idl")]
 codama::codama_program!(name = "vector-mayo2");
@@ -22,7 +22,7 @@ pub const IDENTITY_LEN: usize = PUBLIC_KEY_LEN + 119_712;
 /// Length of a signature.
 pub const SIGNATURE_LEN: usize = 239;
 
-/// The signer of a public key, for everything in `solana-vector-sdk`. `sign`
+/// The signer of a public key, for everything in `blueshift-vector-sdk`. `sign`
 /// signs the bytes it is given.
 #[cfg(feature = "client")]
 pub fn signer<'a>(
@@ -35,7 +35,7 @@ pub fn signer<'a>(
     .with_identity_len(IDENTITY_LEN)
 }
 
-/// The instruction, as the IDL has it: `solana_vector_sdk::execute` builds it.
+/// The instruction, as the IDL has it: `blueshift_vector_sdk::execute` builds it.
 #[allow(dead_code)]
 #[cfg_attr(feature = "idl", derive(codama::CodamaInstructions))]
 #[repr(u8)]
