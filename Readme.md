@@ -19,7 +19,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a [MAYO
 ```rust
 use solana_vector_sdk::{execute, Options};
 
-let mut signer = solana_vector_mayo2_sdk::signer(&public_key, |bytes| {
+let mut signer = vector_mayo2::signer(&public_key, |bytes| {
     Ok(*mayo2::sign_with_randomness(&key, bytes, &randomness).as_bytes())
 });
 let executed = execute(
@@ -66,7 +66,7 @@ It refuses a next key: a MAYO-2 account keeps its key.
 
 ```text
 program/    the verifier: `verify` and `expand` on solana-vector-verifier
-sdk/        solana-vector-mayo2-sdk: its address, lengths and signer. The program takes its ID from here
+sdk/        vector-mayo2: its address, lengths and signer. The program takes its ID from here
 idl.json    the IDL, read from the SDK by Codama
 ```
 

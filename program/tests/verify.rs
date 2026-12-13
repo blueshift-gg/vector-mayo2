@@ -19,19 +19,19 @@ use solana_address::Address;
 use solana_instruction::{AccountMeta, Instruction};
 use solana_mayo2::{Mayo2Pubkey, MAYO2_PREPARED_PUBKEY_LEN};
 use solana_program_error::ProgramError;
-use solana_vector_mayo2_sdk::{signer, ID as MAYO2, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
 use solana_vector_sdk::{execute, find_vector_pda, signed, Options, Prepared, VectorAccount};
 use solana_vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, stored, unsigned, Key,
     NONCE,
 };
+use vector_mayo2::{signer, ID as MAYO2, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
 
 type PublicKey = [u8; PUBLIC_KEY_LEN];
 type Signature = [u8; SIGNATURE_LEN];
 
 /// Vector and this verifier, as built.
 fn mollusk() -> Mollusk {
-    let mut mollusk = Mollusk::new(&MAYO2, "../target/deploy/vector_mayo2");
+    let mut mollusk = Mollusk::new(&MAYO2, "../target/deploy/vector_mayo2_program");
     load_vector(&mut mollusk);
     mollusk
 }

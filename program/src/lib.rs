@@ -28,8 +28,8 @@ pinocchio::program_entrypoint!(process_instruction);
 pinocchio::no_allocator!();
 pinocchio::nostd_panic_handler!();
 
-pub use solana_vector_mayo2_sdk::ID;
-use solana_vector_mayo2_sdk::{IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
+pub use vector_mayo2::ID;
+use vector_mayo2::{IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
 
 // The lengths clients build with are the keys' own.
 const _: () = assert!(PUBLIC_KEY_LEN == MAYO2_PUBKEY_LEN);
