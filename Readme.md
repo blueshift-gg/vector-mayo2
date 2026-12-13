@@ -17,7 +17,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a [MAYO
 ## Use it
 
 ```rust
-use vector_sdk::{execute, Options};
+use vector_signer::{execute, Options};
 
 let mut signer = vector_mayo2::signer(&public_key, |bytes| {
     Ok(*mayo2::sign_with_randomness(&key, bytes, &randomness).as_bytes())
@@ -65,7 +65,7 @@ It refuses a next key: a MAYO-2 account keeps its key.
 ## This repository
 
 ```text
-program/    the verifier: `verify` and `expand` on vector-verifier
+program/    the verifier: `verify` and `expand` on vector-interface
 sdk/        vector-mayo2: its address, lengths and signer. The program takes its ID from here
 idl.json    the IDL, read from the SDK by Codama
 ```

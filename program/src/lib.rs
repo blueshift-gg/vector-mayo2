@@ -1,5 +1,5 @@
 //! The MAYO-2 (NIST round 3) verifier for Vector accounts.
-//! See [`vector_verifier`].
+//! See [`vector_interface`].
 //!
 //! Verifying against the 2,928-byte public key expands it first, at about
 //! 5.5 million compute units. So the identity is the public key and then
@@ -7,13 +7,13 @@
 //!
 //! # Expand
 //!
-//! See [`vector_verifier`]. Returns the next 1,024 bytes of the prepared
+//! See [`vector_interface`]. Returns the next 1,024 bytes of the prepared
 //! key (the last piece is 928), computed from the public key in the
 //! account, then nothing.
 //!
 //! # Verify
 //!
-//! See [`vector_verifier::verify`]. A signature is 239 bytes, over
+//! See [`vector_interface::verify`]. A signature is 239 bytes, over
 //! `"vector:" || message`.
 #![no_std]
 
@@ -21,7 +21,7 @@ use pinocchio::{cpi::set_return_data, error::ProgramError, AccountView, Address,
 use solana_mayo2::{
     Mayo2PreparedPubkey, Mayo2Pubkey, Mayo2Signature, MAYO2_PREPARED_PUBKEY_LEN, MAYO2_PUBKEY_LEN,
 };
-use vector_verifier::{key_and_added, signed, Entry, EXPAND_LEN, IDENTITY};
+use vector_interface::{key_and_added, signed, Entry, EXPAND_LEN, IDENTITY};
 
 pinocchio::program_entrypoint!(process_instruction);
 // Nothing allocates: every buffer is on the stack. An allocation panics.
@@ -50,7 +50,7 @@ pub fn process_instruction(
 ) -> ProgramResult {
     match accounts {
         [vector] => expand(vector),
-        _ => vector_verifier::verify(accounts, instruction_data, verify),
+        _ => vector_interface::verify(accounts, instruction_data, verify),
     }
 }
 

@@ -12,8 +12,8 @@ crate-type = ["cdylib", "lib"]
 [dependencies]
 pinocchio = { workspace = true, features = ["cpi"] }
 solana-mayo2 = "0.0.1"
+vector-interface = { workspace = true }
 vector-mayo2 = { workspace = true }
-vector-verifier = { workspace = true }
 
 [dev-dependencies]
 mayo2 = "0.0.1"
@@ -23,7 +23,7 @@ solana-address = { workspace = true }
 solana-instruction = "3.4.0"
 solana-program-error = "3.0"
 vector-mayo2 = { workspace = true, features = ["client"] }
-vector-sdk = { workspace = true }
+vector-signer = { workspace = true }
 vector-testing = { workspace = true }
 
 [lints]

@@ -20,7 +20,7 @@ use solana_instruction::{AccountMeta, Instruction};
 use solana_mayo2::{Mayo2Pubkey, MAYO2_PREPARED_PUBKEY_LEN};
 use solana_program_error::ProgramError;
 use vector_mayo2::{signer, ID as MAYO2, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
-use vector_sdk::{execute, find_vector_pda, signed, Options, Prepared, VectorAccount};
+use vector_signer::{execute, find_vector_pda, signed, Options, Prepared, VectorAccount};
 use vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, stored, unsigned, Key,
     NONCE,
