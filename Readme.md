@@ -65,7 +65,7 @@ It refuses a next key: a MAYO-2 account keeps its key.
 ## This repository
 
 ```text
-program/    the verifier: `verify` and `expand` on solana-vector-verifier
+program/    the verifier: `verify` and `expand` on vector-verifier
 sdk/        vector-mayo2: its address, lengths and signer. The program takes its ID from here
 idl.json    the IDL, read from the SDK by Codama
 ```
