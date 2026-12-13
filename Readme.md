@@ -17,7 +17,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a [MAYO
 ## Use it
 
 ```rust
-use blueshift_vector_sdk::{execute, Options};
+use vector_sdk::{execute, Options};
 
 let mut signer = vector_mayo2::signer(&public_key, |bytes| {
     Ok(*mayo2::sign_with_randomness(&key, bytes, &randomness).as_bytes())
