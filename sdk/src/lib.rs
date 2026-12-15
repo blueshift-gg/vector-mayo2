@@ -75,7 +75,12 @@ impl vector_signer::Key for Mayo2 {
     codama(account(name = "vector", docs = "The vector account, which stores the key")),
     codama(account(
         name = "digest",
-        docs = "The digest, as an address: no account is there"
+        docs = "The digest, as an address: no account is there",
+        display(skip = always)
+    )),
+    codama(display(
+        intent = "Verify MAYO-2 signature",
+        interpolated_intent = "Verify MAYO-2 signature by vector ${accounts.vector}"
     ))
 )]
 struct Verify {
