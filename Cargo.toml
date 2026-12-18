@@ -12,10 +12,9 @@ repository = "https://github.com/blueshift-gg/vector-mayo2"
 pinocchio = { version = "0.12.0", default-features = false }
 solana-address = "2.6.0"
 vector-mayo2 = { path = "sdk", default-features = false }
-# Until Vector's crates are on crates.io.
-vector-signer = { git = "https://github.com/blueshift-gg/vector", rev = "4e729eb07b3ceb7a26a729abe6234cafba893927" }
-vector-testing = { git = "https://github.com/blueshift-gg/vector", rev = "4e729eb07b3ceb7a26a729abe6234cafba893927" }
-vector-interface = { git = "https://github.com/blueshift-gg/vector", rev = "4e729eb07b3ceb7a26a729abe6234cafba893927" }
+vector-signer = "0.2.0-rc.1"
+vector-testing = "0.2.0-rc.1"
+vector-interface = "0.2.0-rc.1"
 
 # What `solana-verify` builds with.
 [workspace.metadata.cli]
