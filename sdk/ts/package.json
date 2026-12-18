@@ -27,11 +27,11 @@
     "prepublishOnly": "tsc -p tsconfig.json"
   },
   "peerDependencies": {
-    "@blueshift-gg/vector": "^0.2.0",
+    "@blueshift-gg/vector": "^0.2.0-rc.1",
     "@solana/web3.js": "^3.2.1"
   },
   "devDependencies": {
-    "@blueshift-gg/vector": "^0.2.0",
+    "@blueshift-gg/vector": "^0.2.0-rc.1",
     "@solana/web3.js": "^3.2.1",
     "@types/node": "^22.0.0",
     "typescript": "^5.4.0",
