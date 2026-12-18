@@ -10,49 +10,43 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by a [MAYO
 | Program ID | `mayo2bhketWEHZRAEsRv6WuVfdqWMkkKxJNBbxLnvw1` |
 | Identity | the 2,928-byte public key, then 119,712 bytes prepared from it |
 | Signature | 239 bytes |
-| The key signs | `"vector:" \|\| message` |
-| Compute units | 429K, with the `Advance`; about 6.9M once, to register |
+| The key signs | `"vector:" \|\| digest` |
+| Compute units | 433K, with the `Advance`; about 6.9M once, to register |
 | Account | 122,752 bytes, 0.855 SOL of rent |
 
 ## Use it
 
 ```rust
-use vector_signer::{execute, Options};
+use vector_mayo2::Mayo2;
+use vector_signer::{execute, Account, Options};
 
-let mut signer = vector_mayo2::signer(&public_key, |bytes| {
-    Ok(*mayo2::sign_with_randomness(&key, bytes, &randomness).as_bytes())
-});
+let account = Account::new(Mayo2::new(public_key));
 let executed = execute(
-    &mut [signer.at(nonce)],
+    &mut [account.at(nonce, ()).sign_with(|message| {
+        Ok(mayo2::sign_with_randomness(&key, message, &randomness).as_bytes().to_vec())
+    })],
     &fee_payer,
     &instructions,
     &Options { valid_until: Some(slot + 150), ..Options::default() },
 )?;
 ```
 
-In TypeScript there is no package for MAYO-2 yet. `vectorSigner` takes any implementation:
-
 ```ts
-import { PublicKey } from "@solana/web3.js";
-import { execute, signed, vectorSigner } from "@blueshift-gg/vector";
+import { execute, vector } from "@blueshift-gg/vector";
+import { mayo2 } from "@blueshift-gg/vector-mayo2";
 
-const signer = vectorSigner({
-  verifier: new PublicKey("mayo2bhketWEHZRAEsRv6WuVfdqWMkkKxJNBbxLnvw1"),
-  identity: publicKey,
-  identityLength: 122_640,
-  sign: (message) => mayo2.sign(signed(message), secretKey),
-});
+const account = vector(mayo2(publicKey));
 const { instructions } = await execute({
-  signers: [{ signer, nonce }],
+  signers: [{ ...account.at(nonce), sign: (message) => mayo2Sign(message, secretKey) }],
   feePayer,
   instructions: actions,
   validUntil: slot + 150,
 });
 ```
 
-`initialize` is 13 instructions here, over 6 transactions. The first is 3,220 bytes, so it needs the V1 format.
+The SDK hands your function exactly the bytes the key signs, and never sees the key. `account.initialize` is 13 instructions here, over several transactions. The first carries the 2,928-byte key, so it needs the V1 format.
 
-`initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
+`account.initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
 
 ## The prepared key
 
@@ -60,13 +54,15 @@ Verifying against the public key expands it first, at about 5.5 million compute 
 
 Nobody can store a wrong one. Every byte after the public key is this program's answer, computed onchain from the public key in the account. Anyone can send the `Initialize`s, and the account acts for no one until the last.
 
-It refuses a next key: a MAYO-2 account keeps its key.
+The key never changes: the account has no state, and its `Verify` is the signature alone.
 
 ## This repository
 
 ```text
 program/    the verifier: `verify` and `expand` on vector-interface
-sdk/        vector-mayo2: its address, lengths and signer. The program takes its ID from here
+sdk/        vector-mayo2: its address, lengths and key. The program takes its ID from here
+sdk/ts/     @blueshift-gg/vector-mayo2, the same in TypeScript
+fixtures/   sdk.json: what both SDKs build for one key, byte for byte
 idl.json    the IDL, read from the SDK by Codama
 ```
 
