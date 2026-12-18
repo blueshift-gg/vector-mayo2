@@ -2,12 +2,12 @@
 //!
 //! An account is created with the public key, and the verifier adds the key
 //! expanded: [`IDENTITY_LEN`] bytes in all. A signature is over
-//! `"vector:" || message`.
+//! `"vector:" || digest`.
 #![cfg_attr(not(feature = "client"), no_std)]
 
 use solana_address::declare_id;
 #[cfg(feature = "client")]
-use vector_signer::{signed, SignError, VectorSigner};
+use solana_address::Address;
 
 #[cfg(feature = "idl")]
 codama::codama_program!(name = "vector-mayo2");
@@ -22,34 +22,63 @@ pub const IDENTITY_LEN: usize = PUBLIC_KEY_LEN + 119_712;
 /// Length of a signature.
 pub const SIGNATURE_LEN: usize = 239;
 
-/// The signer of a public key, for everything in `vector-signer`. `sign`
-/// signs the bytes it is given.
+/// A MAYO-2 public key, for everything in `vector-signer`. Its private key
+/// signs the message it is given.
 #[cfg(feature = "client")]
-pub fn signer<'a>(
-    public_key: &[u8; PUBLIC_KEY_LEN],
-    mut sign: impl FnMut(&[u8]) -> Result<[u8; SIGNATURE_LEN], SignError> + 'a,
-) -> VectorSigner<'a> {
-    VectorSigner::new(ID, public_key, move |message| {
-        Ok(sign(&signed(message))?.to_vec())
-    })
-    .with_identity_len(IDENTITY_LEN)
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Mayo2 {
+    public_key: [u8; PUBLIC_KEY_LEN],
 }
 
-/// The instruction, as the IDL has it: `vector_signer::execute` builds it.
-#[allow(dead_code)]
-#[cfg_attr(feature = "idl", derive(codama::CodamaInstructions))]
-#[repr(u8)]
-enum Instruction {
-    /// Check that the account's key signed `message`. Vector's `Advance`, later
-    /// in the transaction, checks that the message is that transaction.
-    #[cfg_attr(
-        feature = "idl",
-        codama(account(name = "vector", docs = "The vector account, which stores the key")),
-        codama(account(
-            name = "message",
-            docs = "The message, as an address: no account is there"
-        ))
-    )]
-    Verify { signature: [u8; 239] } = 0,
+#[cfg(feature = "client")]
+impl Mayo2 {
+    /// The key of `public_key`.
+    pub fn new(public_key: [u8; PUBLIC_KEY_LEN]) -> Self {
+        Self { public_key }
+    }
 }
-const _: () = assert!(size_of::<Instruction>() == 1 + SIGNATURE_LEN);
+
+#[cfg(feature = "client")]
+impl vector_signer::Key for Mayo2 {
+    type Update = ();
+
+    fn verifier(&self) -> Address {
+        ID
+    }
+
+    fn identity(&self) -> Vec<u8> {
+        self.public_key.to_vec()
+    }
+
+    fn identity_len(&self) -> usize {
+        IDENTITY_LEN
+    }
+
+    fn update(&self, _: &()) -> Result<Vec<u8>, vector_signer::SignError> {
+        Ok(Vec::new())
+    }
+
+    fn signature_len(&self) -> usize {
+        SIGNATURE_LEN
+    }
+}
+
+/// `Verify`, the program's one instruction, as the IDL has it:
+/// `vector_signer::execute` builds it. Check that the account's key signed
+/// `digest`. Vector's `Advance`, later in the transaction, checks that the
+/// digest is that transaction. The data is the signature alone: the key never
+/// changes, so the account's `state_len` is 0 and it has no state.
+#[allow(dead_code)]
+#[cfg_attr(
+    feature = "idl",
+    derive(codama::CodamaInstruction),
+    codama(account(name = "vector", docs = "The vector account, which stores the key")),
+    codama(account(
+        name = "digest",
+        docs = "The digest, as an address: no account is there"
+    ))
+)]
+struct Verify {
+    signature: [u8; 239],
+}
+const _: () = assert!(size_of::<Verify>() == SIGNATURE_LEN);
