@@ -3341,7 +3341,7 @@ dependencies = [
 
 [[package]]
 name = "vector-mayo2"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "solana-address 2.10.0",
  "vector-signer",
@@ -3349,7 +3349,7 @@ dependencies = [
 
 [[package]]
 name = "vector-mayo2-program"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "mayo2",
  "mollusk-svm",
